@@ -36,7 +36,8 @@ public class OutboxPublisher {
     @Scheduled(fixedDelayString = "${outbox.publisher.delay-ms:60000}")
     public void publicarPendientes() {
 
-        List<OutboxEvent> eventos = outboxEventService.reclamarEventosPendientes(LIMITE_LOTE);
+        List<OutboxEvent> eventos =
+                outboxEventService.reclamarEventosPendientes(LIMITE_LOTE);
 
         for (OutboxEvent evento : eventos) {
             try {
@@ -44,7 +45,9 @@ public class OutboxPublisher {
                         "/legga/legajos/" + evento.getAggregateId(),
                         evento.getEventType(),
                         BinaryData.fromString(evento.getPayload()),
-                        "1.0");
+                        "1.0")
+                        .setId(evento.getEventId().toString())
+                        .setEventTime(evento.getOccurredAt());
 
                 eventGridClient.sendEvent(eventGridEvent);
 

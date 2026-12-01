@@ -39,9 +39,6 @@ public class LegajoService {
     // CONSULTAS RESTRINGIDAS POR INSTITUCION
     // =========================================================
 
-    /**
-     * Lista los legajos pertenecientes a una instituciÃ³n.
-     */
     @Transactional(readOnly = true)
     public List<Legajo> listarPorInstitucion(UUID institucionId) {
         validarInstitucion(institucionId);
@@ -50,9 +47,6 @@ public class LegajoService {
                 institucionId);
     }
 
-    /**
-     * Lista los legajos de una instituciÃ³n filtrados por estado.
-     */
     @Transactional(readOnly = true)
     public List<Legajo> listarPorInstitucionYEstado(
             UUID institucionId, String estado) {
@@ -64,12 +58,6 @@ public class LegajoService {
                 institucionId, estado);
     }
 
-    /**
-     * Busca un legajo por su identificador y la instituciÃ³n propietaria.
-     *
-     * Este mÃ©todo conserva la consulta original y se mantiene
-     * para los procesos internos que necesitan trabajar con la entidad.
-     */
     @Transactional(readOnly = true)
     public Legajo buscarPorIdEInstitucion(UUID id, UUID institucionId) {
 
@@ -79,31 +67,19 @@ public class LegajoService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Legajo no encontrado"));
     }
 
-    /**
-     * Busca un legajo y devuelve su DTO de respuesta.
-     *
-     * La conversiÃ³n a DTO ocurre dentro de la transacciÃ³n activa.
-     * Esto permite acceder a la categorÃ­a configurada como LAZY
-     * y obtener categoriaId y categoriaNombre correctamente.
-     *
-     * Este mÃ©todo debe utilizarse en el endpoint de detalle.
-     */
     @Transactional(readOnly = true)
     public LegajoResponseDTO buscarPorIdEInstitucionDTO(
-            UUID id,
-            UUID institucionId) {
+            UUID id, UUID institucionId) {
 
         validarInstitucion(institucionId);
 
-        Legajo legajo = legajoRepository.findByIdAndInstitucionId(id, institucionId)
+        Legajo legajo = legajoRepository.findByIdAndInstitucionId(
+                id, institucionId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Legajo no encontrado"));
 
         return new LegajoResponseDTO(legajo);
     }
 
-    /**
-     * Busca legajos por tÃ­tulo y categorÃ­a dentro de una instituciÃ³n.
-     */
     @Transactional(readOnly = true)
     public List<Legajo> buscarPorInstitucion(
             String titulo, UUID categoriaId, UUID institucionId) {
@@ -122,9 +98,6 @@ public class LegajoService {
     // CREACION
     // =========================================================
 
-    /**
-     * Crea un nuevo legajo asociado a una instituciÃ³n y categorÃ­a.
-     */
     @Transactional
     public Legajo crear(
             Legajo legajo, UUID categoriaId, UUID institucionId) {
@@ -142,7 +115,7 @@ public class LegajoService {
         Legajo creado = legajoRepository.save(legajo);
 
         registrarAuditoria(
-                "LEGAJO_CREATED",
+                "Legga.Legajos.Creado",
                 creado,
                 "CREACION",
                 creado.getCreadoPor());
@@ -154,9 +127,6 @@ public class LegajoService {
     // EDICION COMPLETA - PUT
     // =========================================================
 
-    /**
-     * Reemplaza los datos editables de un legajo.
-     */
     @Transactional
     public Legajo reemplazar(
             UUID id,
@@ -185,7 +155,7 @@ public class LegajoService {
         Legajo actualizado = legajoRepository.save(legajo);
 
         registrarAuditoria(
-                "LEGAJO_UPDATED",
+                "Legga.Legajos.Actualizado",
                 actualizado,
                 "PUT",
                 actor);
@@ -197,11 +167,6 @@ public class LegajoService {
     // EDICION PARCIAL - PATCH
     // =========================================================
 
-    /**
-     * Actualiza parcialmente un legajo.
-     *
-     * Solo permite modificar los campos definidos en CAMPOS_EDITABLES.
-     */
     @Transactional
     public Legajo actualizarParcialmente(
             UUID id,
@@ -233,7 +198,7 @@ public class LegajoService {
 
             if (!(valor instanceof String titulo)) {
                 throw new IllegalArgumentException(
-                        "El tÃ­tulo debe ser un texto");
+                        "El título debe ser un texto");
             }
 
             validarTitulo(titulo);
@@ -245,7 +210,7 @@ public class LegajoService {
 
             if (valor != null && !(valor instanceof String)) {
                 throw new IllegalArgumentException(
-                        "La descripciÃ³n debe ser un texto");
+                        "La descripción debe ser un texto");
             }
 
             String descripcion = (String) valor;
@@ -258,7 +223,7 @@ public class LegajoService {
 
             if (!(valor instanceof String categoriaTexto)) {
                 throw new IllegalArgumentException(
-                        "categoriaId debe ser un UUID vÃ¡lido");
+                        "categoriaId debe ser un UUID válido");
             }
 
             UUID categoriaId;
@@ -267,7 +232,7 @@ public class LegajoService {
                 categoriaId = UUID.fromString(categoriaTexto);
             } catch (IllegalArgumentException ex) {
                 throw new IllegalArgumentException(
-                        "categoriaId debe ser un UUID vÃ¡lido");
+                        "categoriaId debe ser un UUID válido");
             }
 
             legajo.setCategoria(obtenerCategoriaActiva(categoriaId));
@@ -276,7 +241,7 @@ public class LegajoService {
         Legajo actualizado = legajoRepository.save(legajo);
 
         registrarAuditoria(
-                "LEGAJO_UPDATED",
+                "Legga.Legajos.Actualizado",
                 actualizado,
                 "PATCH",
                 actor);
@@ -288,9 +253,6 @@ public class LegajoService {
     // ARCHIVADO
     // =========================================================
 
-    /**
-     * Archiva un legajo por identificador.
-     */
     @Transactional
     public Legajo archivar(UUID id) {
 
@@ -300,20 +262,28 @@ public class LegajoService {
         return archivarLegajo(legajo);
     }
 
-    /**
-     * Archiva un legajo validando su instituciÃ³n.
-     */
     @Transactional
     public Legajo archivar(UUID id, UUID institucionId, String actor) {
 
         Legajo legajo = buscarPorIdEInstitucion(id, institucionId);
 
-        return archivarLegajo(legajo);
+        if ("ARCHIVADO".equals(legajo.getEstado())) {
+            throw new IllegalArgumentException(
+                    "El legajo ya se encuentra archivado");
+        }
+
+        legajo.setEstado("ARCHIVADO");
+        Legajo archivado = legajoRepository.save(legajo);
+
+        registrarAuditoria(
+                "Legga.Legajos.Archivado",
+                archivado,
+                "ARCHIVADO",
+                actor);
+
+        return archivado;
     }
 
-    /**
-     * Ejecuta la operaciÃ³n de archivado.
-     */
     private Legajo archivarLegajo(Legajo legajo) {
 
         if ("ARCHIVADO".equals(legajo.getEstado())) {
@@ -327,24 +297,25 @@ public class LegajoService {
     }
 
     // =========================================================
-    // =========================================================
     // REACTIVACION
     // =========================================================
 
-    /**
-     * Reactiva un legajo validando su instituciÃ³n.
-     */
     @Transactional
     public Legajo reactivar(UUID id, UUID institucionId, String actor) {
 
         Legajo legajo = buscarPorIdEInstitucion(id, institucionId);
 
-        return reactivarLegajo(legajo);
+        Legajo reactivado = reactivarLegajo(legajo);
+
+        registrarAuditoria(
+                "Legga.Legajos.Reactivado",
+                reactivado,
+                "REACTIVADO",
+                actor);
+
+        return reactivado;
     }
 
-    /**
-     * Ejecuta la operaciÃ³n de reactivaciÃ³n.
-     */
     private Legajo reactivarLegajo(Legajo legajo) {
 
         if (!"ARCHIVADO".equals(legajo.getEstado())) {
@@ -356,6 +327,8 @@ public class LegajoService {
 
         return legajoRepository.save(legajo);
     }
+
+    // =========================================================
     // COMPATIBILIDAD TEMPORAL CON EL CONTROLADOR ACTUAL
     // =========================================================
 
@@ -364,13 +337,11 @@ public class LegajoService {
     }
 
     public Legajo buscarPorId(UUID id) {
-
         return legajoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Legajo no encontrado"));
     }
 
     public List<Legajo> listarPorEstado(String estado) {
-
         validarEstado(estado);
 
         return legajoRepository.findByEstado(estado);
@@ -391,111 +362,106 @@ public class LegajoService {
     // VALIDACIONES Y AUDITORIA
     // =========================================================
 
-    /**
-     * Obtiene una categorÃ­a y verifica que se encuentre activa.
-     */
     private Categoria obtenerCategoriaActiva(UUID categoriaId) {
 
         if (categoriaId == null) {
             throw new IllegalArgumentException(
-                    "La categorÃ­a es obligatoria");
+                    "La categoría es obligatoria");
         }
 
         Categoria categoria = categoriaRepository.findById(categoriaId)
-                .orElseThrow(() -> new IllegalArgumentException("CategorÃ­a no encontrada"));
+                .orElseThrow(() -> new IllegalArgumentException("Categoría no encontrada"));
 
         if (!Boolean.TRUE.equals(categoria.getActiva())) {
             throw new IllegalArgumentException(
-                    "No se puede utilizar una categorÃ­a inactiva");
+                    "No se puede utilizar una categoría inactiva");
         }
 
         return categoria;
     }
 
-    /**
-     * Verifica que se haya informado una instituciÃ³n.
-     */
     private void validarInstitucion(UUID institucionId) {
 
         if (institucionId == null) {
             throw new IllegalArgumentException(
-                    "La instituciÃ³n es obligatoria");
+                    "La institución es obligatoria");
         }
     }
 
-    /**
-     * Valida el tÃ­tulo del legajo.
-     */
     private void validarTitulo(String titulo) {
 
         if (titulo == null || titulo.isBlank()) {
             throw new IllegalArgumentException(
-                    "El tÃ­tulo es obligatorio");
+                    "El título es obligatorio");
         }
 
         if (titulo.trim().length() > 150) {
             throw new IllegalArgumentException(
-                    "El tÃ­tulo no puede superar los 150 caracteres");
+                    "El título no puede superar los 150 caracteres");
         }
     }
 
-    /**
-     * Valida la longitud de la descripciÃ³n.
-     */
     private void validarDescripcion(String descripcion) {
 
         if (descripcion != null && descripcion.length() > 500) {
             throw new IllegalArgumentException(
-                    "La descripciÃ³n no puede superar los 500 caracteres");
+                    "La descripción no puede superar los 500 caracteres");
         }
     }
 
-    /**
-     * Valida los estados permitidos para un legajo.
-     */
     private void validarEstado(String estado) {
 
         if (!"ACTIVO".equals(estado) && !"ARCHIVADO".equals(estado)) {
             throw new IllegalArgumentException(
-                    "Estado de legajo invÃ¡lido");
+                    "Estado de legajo inválido");
         }
     }
 
-    /**
-     * Registra el evento de auditorÃ­a en el servicio Outbox.
-     */
     private void registrarAuditoria(
-            String accion,
+            String eventType,
             Legajo legajo,
             String operacion,
             String actor) {
 
+        if (legajo == null || legajo.getId() == null) {
+            throw new IllegalArgumentException(
+                    "El legajo y su identificador son obligatorios para auditoría");
+        }
+
+        if (legajo.getInstitucionId() == null) {
+            throw new IllegalArgumentException(
+                    "institucionId es obligatorio para registrar auditoría");
+        }
+
+        if (actor == null || actor.isBlank()) {
+            throw new IllegalArgumentException(
+                    "actorId es obligatorio para registrar auditoría");
+        }
+
         String payloadJson = """
                 {
-                  "eventType": "AUD-01",
+                  "legajoId": "%s",
+                  "institucionId": "%s",
+                  "actorId": "%s",
                   "action": "%s",
                   "operation": "%s",
-                  "aggregateId": "%s",
-                  "titulo": "%s",
-                  "actor": "%s"
+                  "titulo": "%s"
                 }
                 """.formatted(
-                accion,
-                operacion,
                 legajo.getId(),
-                escaparJson(legajo.getTitulo()),
-                escaparJson(actor));
+                legajo.getInstitucionId(),
+                escaparJson(actor),
+                escaparJson(eventType),
+                escaparJson(operacion),
+                escaparJson(legajo.getTitulo()));
 
         outboxEventService.registrarEvento(
-                "AUD-01",
+                eventType,
                 "LEGAJO",
                 legajo.getId(),
                 payloadJson);
     }
 
-    /**
-     * Escapa caracteres especiales para construir un JSON vÃ¡lido.
-     */
     private String escaparJson(String valor) {
 
         if (valor == null) {
@@ -514,13 +480,6 @@ public class LegajoService {
     // CONSULTA PAGINADA
     // =========================================================
 
-    /**
-     * Consulta legajos paginados y filtrados por instituciÃ³n,
-     * tÃ­tulo, categorÃ­a y estado.
-     *
-     * Cada resultado se convierte a LegajoResponseDTO para
-     * entregar categoriaId y categoriaNombre al consumidor.
-     */
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<LegajoResponseDTO> buscarPaginadoPorInstitucion(
             UUID institucionId,
@@ -534,7 +493,7 @@ public class LegajoService {
 
         if (page < 0 || size < 1 || size > 100) {
             throw new IllegalArgumentException(
-                    "ParÃ¡metros de paginaciÃ³n invÃ¡lidos");
+                    "Parámetros de paginación inválidos");
         }
 
         if (estado != null) {
@@ -546,6 +505,7 @@ public class LegajoService {
                 : titulo.trim().toLowerCase();
 
         UUID idFiltro = null;
+
         if (titulo != null && !titulo.isBlank()) {
             try {
                 idFiltro = UUID.fromString(titulo.trim());
@@ -553,8 +513,8 @@ public class LegajoService {
                 // La búsqueda no corresponde a un UUID.
             }
         }
-        final UUID idFiltroFinal = idFiltro;
 
+        final UUID idFiltroFinal = idFiltro;
         final UUID categoriaFiltro = categoriaId;
         final String estadoFiltro = estado;
 
@@ -601,4 +561,3 @@ public class LegajoService {
                 .map(LegajoResponseDTO::new);
     }
 }
-
